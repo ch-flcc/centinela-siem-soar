@@ -1,0 +1,8 @@
+<!-- config/wazuh_cluster/wazuh_manager.conf: antes de </ossec_config> -->
+<!-- Aplicar recreando el contenedor (docker compose up -d, opción force-recreate, servicio wazuh.manager) -->
+  <integration>
+    <name>shuffle</name>
+    <hook_url>https://shuffle.example.com/api/v1/hooks/webhook_XXXXXXXX</hook_url>
+    <rule_id>100101,100102,100104,100203,100205,100300</rule_id>
+    <alert_format>json</alert_format>
+  </integration>

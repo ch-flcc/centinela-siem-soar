@@ -1,0 +1,107 @@
+<!-- makaha.example.com · Reglas personalizadas · Wazuh 4.14.10 -->
+
+<group name="makaha,web,">
+  <rule id="100100" level="5">
+    <if_sid>31101</if_sid>
+    <url>^/login</url>
+    <id>^401|^403</id>
+    <description>makaha: intento fallido de inicio de sesión desde $(srcip)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="100101" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <description>makaha: fuerza bruta contra el login desde $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="100102" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <description>makaha: fuerza bruta lenta contra el login desde $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="100103" level="3">
+    <if_sid>31108</if_sid>
+    <url>^/login</url>
+    <id>^302</id>
+    <description>makaha: inicio de sesión exitoso desde $(srcip)</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="100104" level="12" timeframe="600">
+    <if_sid>100103</if_sid>
+    <if_matched_group>authentication_failures</if_matched_group>
+    <same_source_ip />
+    <description>makaha: login exitoso tras múltiples fallos desde $(srcip)</description>
+    <mitre><id>T1110</id><id>T1078</id></mitre>
+  </rule>
+</group>
+
+<group name="makaha,app,">
+  <rule id="100200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="app">^makaha$</field>
+    <description>makaha: evento de la aplicación</description>
+  </rule>
+
+  <rule id="100201" level="3">
+    <if_sid>100200</if_sid>
+    <field name="event">^login_success$</field>
+    <description>makaha: $(user) inició sesión desde $(srcip)</description>
+    <group>makaha_login,</group>
+  </rule>
+
+  <!-- Fuera del horario de oficina (08:00-20:00): la regla dispara entre 20:00 y 08:00, hora de Lima -->
+  <rule id="100202" level="8">
+    <if_sid>100201</if_sid>
+    <time>8 pm - 8 am</time>
+    <description>makaha: inicio de sesión fuera de horario de $(user) desde $(srcip)</description>
+    <group>makaha_login,</group>
+  </rule>
+
+  <rule id="100203" level="10" frequency="2" timeframe="3600">
+    <if_matched_sid>100201</if_matched_sid>
+    <same_field>user</same_field>
+    <different_srcip />
+    <description>makaha: la cuenta $(user) inició sesión desde IP distintas en menos de 1 h</description>
+    <mitre><id>T1078</id></mitre>
+    <group>makaha_login,</group>
+  </rule>
+
+  <rule id="100204" level="7">
+    <if_sid>100200</if_sid>
+    <field name="event">^access_denied$</field>
+    <description>makaha: acceso denegado a $(user) sobre un recurso ajeno (desde $(srcip))</description>
+    <group>makaha_authz,</group>
+  </rule>
+
+  <rule id="100205" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>100204</if_matched_sid>
+    <same_field>data.user</same_field>
+    <description>makaha: posible enumeración de proyectos por la cuenta $(user)</description>
+    <mitre><id>T1083</id></mitre>
+    <group>makaha_authz,</group>
+  </rule>
+
+  <rule id="100206" level="6">
+    <if_sid>100200</if_sid>
+    <field name="event">^user_created$|^user_disabled$|^user_enabled$|^role_changed$|^activation_link_generated$</field>
+    <description>makaha: acción administrativa $(event) realizada por $(user)</description>
+    <group>makaha_admin,</group>
+  </rule>
+</group>
+
+<group name="makaha,syscheck,">
+  <rule id="100300" level="10">
+    <if_sid>550,553,554</if_sid>
+    <field name="file">^/var/www/makaha/</field>
+    <description>makaha: cambio en archivo crítico de la plataforma ($(file))</description>
+    <mitre><id>T1565.001</id></mitre>
+    <group>makaha_fim,</group>
+  </rule>
+</group>

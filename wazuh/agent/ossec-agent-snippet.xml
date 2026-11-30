@@ -1,0 +1,14 @@
+<!-- Fragmento de /var/ossec/etc/ossec.conf del agente (srv-web) -->
+
+<!-- Dentro de <ossec_config>: recolección de logs -->
+<localfile><log_format>apache</log_format><location>/var/log/apache2/access.log</location></localfile>
+<localfile><log_format>apache</log_format><location>/var/log/apache2/error.log</location></localfile>
+<localfile><log_format>json</log_format><location>/var/www/makaha/storage/logs/app.log</location></localfile>
+
+<!-- Dentro de <syscheck>, antes de </syscheck>: FIM de la plataforma -->
+    <directories realtime="yes" check_all="yes" report_changes="yes">/var/www/makaha/config</directories>
+    <directories realtime="yes" check_all="yes" recursion_level="0" restrict="\.env$">/var/www/makaha</directories>
+    <directories realtime="yes" check_all="yes">/var/www/makaha/src,/var/www/makaha/public</directories>
+    <directories realtime="yes" check_all="yes" report_changes="yes">/etc/apache2</directories>
+    <directories realtime="yes" check_all="yes" report_changes="yes">/etc/ssh/sshd_config</directories>
+    <ignore>/var/www/makaha/storage</ignore>
