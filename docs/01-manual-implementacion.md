@@ -22,7 +22,7 @@
 
 ## PARTE 0 — La lógica de la solución
 
-El problema no es "el login no bloquea la fuerza bruta". Cloudflare, en el borde, ya puede frenar los ataques masivos. El problema real es que **detrás del borde no hay visibilidad ni respuesta**: nadie ve lo que pasa en el servidor y en la aplicación, y la contención es manual (118 min por incidente).
+El problema no es "el login no bloquea la fuerza bruta". Cloudflare, en el borde, ya puede frenar los ataques masivos. El problema real es que **detrás del borde no hay visibilidad ni respuesta**: nadie ve lo que pasa en el servidor y en la aplicación, y la contención es manual.
 
 La solución es **defensa en capas**:
 
@@ -455,7 +455,7 @@ Avance del proyecto = promedio de `progress` de sus tareas no archivadas (las `d
 
 ## 2.5 Diseño y estructura del código
 
-**PHP 8.4 sin framework**, MVC ligero con front controller. Paleta coherente con los diagramas del proyecto: `--brand-900 #1B3A5C`, `--brand-700 #2F6690`, `--accent #14A3A0`, `--success #1E9E6A`, `--warning #F4A01C`, `--danger #E8505B`, `--info #8E6FD8`, `--ink #25313D`, `--bg #F5F7FA`. Tipografía **Inter** autoalojada (nada de CDN, salvo el script de Turnstile, por la CSP). Responsive (los clientes entran desde el celular). Pantallas: login, activar cuenta, panel por rol con indicadores, proyectos, detalle de proyecto con **Kanban** (Por hacer / En progreso / En revisión / Completada) y pestañas (Tareas, Entregables, Actividad, Miembros), detalle de tarea con comentarios, administración (usuarios, empresas, proyectos), perfil, y páginas 403/404/500.
+**PHP 8.4 sin framework**, MVC ligero con front controller. Paleta: `--brand-900 #1B3A5C`, `--brand-700 #2F6690`, `--accent #14A3A0`, `--success #1E9E6A`, `--warning #F4A01C`, `--danger #E8505B`, `--info #8E6FD8`, `--ink #25313D`, `--bg #F5F7FA`. Tipografía **Inter** autoalojada (nada de CDN, salvo el script de Turnstile, por la CSP). Responsive (los clientes entran desde el celular). Pantallas: login, activar cuenta, panel por rol con indicadores, proyectos, detalle de proyecto con **Kanban** (Por hacer / En progreso / En revisión / Completada) y pestañas (Tareas, Entregables, Actividad, Miembros), detalle de tarea con comentarios, administración (usuarios, empresas, proyectos), perfil, y páginas 403/404/500.
 
 Estructura: `config/`, `public/` (index.php, .htaccess, assets), `src/` (Core, Controllers, Models, Middleware, Services — incluido `AuditLogger` y `Turnstile`, Views), `storage/` (logs, uploads), `database/` (schema.sql, seed.sql), `bin/` (`create-admin.php`, `seed-demo.php`), `deploy/` (install.sh, logrotate, php-makaha.ini, README-deploy.md).
 
@@ -957,7 +957,7 @@ En `wazuh-logtest`, pega 5 veces una línea JSON de `access_denied` de la misma 
 | Regla en Cloudflare | | |
 | **Detección + contención (seg.)** | | |
 
-La detección y el bloqueo automáticos tardan **segundos**, frente a los **118 min** del proceso manual. El analista sigue revisando, validando y documentando (las tareas que mantienen el método mejorado en unos 40 min por incidente): la máquina gana tiempo en la detección y el bloqueo, no en el análisis.
+La detección y el bloqueo automáticos tardan **segundos** desde el último intento. El analista sigue revisando, validando y documentando cada caso: la automatización gana tiempo en la detección y la contención, no en el análisis.
 
 ## 6.6 Limpieza final
 

@@ -19,16 +19,24 @@
 
 | | |
 |---|---|
-| **Problema** | Una plataforma web interna (usuarios internos y ~200 clientes) sin visibilidad de lo que ocurre detrás del borde y con **contención manual de ~118 min** por incidente |
+| **Problema** | Una plataforma web de gestión (usuarios internos y clientes) sin visibilidad de lo que ocurre detrás del borde y con contención manual de cada incidente |
 | **Solución** | SIEM (Wazuh) + SOAR (Shuffle) sobre el borde de Cloudflare, con reglas propias, FIM, detección de CVE y respuesta automática |
-| **Resultado** | Detección y bloqueo en **segundos**; el proceso completo por incidente baja de **118 a ~40 min (−66 %)**, porque el analista solo valida y documenta |
-| **Alcance** | Diseño, despliegue de los dos servidores, la plataforma web de pruebas (`makaha`), reglas, workflow, dashboard y pruebas de ataque. Todo hecho por mí, en laboratorio |
+| **Resultado** | Detección y bloqueo automático en **segundos**: la IP queda bloqueada en Cloudflare y el analista recibe el aviso en Telegram para validar y documentar |
+| **Alcance** | Diseño, despliegue de los dos servidores, la plataforma web (`makaha`), reglas, workflow, dashboard y pruebas de ataque. Todo montado por mí en mi laboratorio |
 
 ---
 
 ## 🧱 Arquitectura
 
-![Arquitectura](docs/img/arquitectura.png)
+```mermaid
+flowchart LR
+    A["Atacante / usuarios<br/>Internet"] --> CF["Cloudflare<br/>Tunnel · WAF · Rate limiting · Turnstile"]
+    CF -->|cloudflared| WEB["srv-web<br/>Apache + PHP + MariaDB<br/>agente Wazuh"]
+    WEB -->|logs + FIM cifrado| WZ["srv-soc<br/>Wazuh manager · indexer · dashboard"]
+    WZ -->|webhook HTTPS| SH["Shuffle SOAR"]
+    SH -->|API: IP Access Rule| CF
+    SH -->|alerta| TG["Telegram<br/>analista SOC"]
+```
 
 | Capa | Herramienta | Qué resuelve |
 |---|---|---|
@@ -45,7 +53,23 @@
 
 ## 🔁 Flujo de detección y respuesta
 
-![Flujo](docs/img/flujo-deteccion-respuesta.png)
+```mermaid
+sequenceDiagram
+    participant At as Atacante
+    participant CF as Cloudflare
+    participant Web as srv-web (Apache)
+    participant Wz as Wazuh
+    participant Sh as Shuffle
+    participant Tg as Telegram
+    At->>CF: POST /login (lento o credencial robada)
+    CF->>Web: pasa el borde (bajo el umbral)
+    Web->>Wz: 401 / 302 en access.log
+    Wz->>Wz: correlación 100102 / 100104
+    Wz->>Sh: alerta (webhook)
+    Sh->>Sh: ¿IP en lista de excepciones?
+    Sh->>CF: crear IP Access Rule (block)
+    Sh->>Tg: aviso al analista
+```
 
 **Por qué hacen falta las dos capas:** el plan gratuito de Cloudflare cuenta peticiones por IP en ventanas de 10 s y no ve si el login falló. Un ataque más lento que 5 intentos cada 10 s, o un login exitoso con una contraseña robada, **pasa el borde sin ser visto**. Wazuh lee el `401`/`302` real en los logs, correlaciona en ventanas de minutos y Shuffle aplica un bloqueo persistente en el mismo borde.
 
@@ -109,10 +133,6 @@ Se lanzan desde una red externa (datos móviles), nunca desde una IP de la lista
 | Fuerza bruta **lenta** | `./ataque_makaha.sh 5 120` | 5 × `401` → regla **100102** → bloqueo en Cloudflare → Telegram |
 | **Credencial robada** | 3 fallos + 1 login correcto | 3 × `401` + `302` → regla **100104**. Es lo que el borde solo no ve |
 | Fuerza bruta **rápida** | `./ataque_makaha.sh 15 0` | `401` … y Cloudflare corta con `429` en el borde |
-
-### Impacto
-
-![Comparación de tiempos](docs/img/comparacion-tiempos.png)
 
 ---
 
